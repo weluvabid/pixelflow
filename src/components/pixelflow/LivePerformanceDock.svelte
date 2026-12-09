@@ -2,13 +2,13 @@
   import { buildPerformancePolyline } from '@lib/pixelflow/dashboard/performance-history.ts';
 
   let {
-    fps,
+    rafRate,
     renderMs,
     workerMs,
     loadedImages,
     frameSamples,
   }: {
-    fps: number;
+    rafRate: number;
     renderMs: number;
     workerMs: number;
     loadedImages: number;
@@ -31,10 +31,10 @@
     >
       <div class="min-w-0">
         <p class="text-[9px] uppercase tracking-wider text-muted-foreground sm:text-[10px]">
-          Frame rate
+          rAF rate
         </p>
         <p class="mt-0.5 font-mono text-lg tabular-nums sm:mt-1 sm:text-xl">
-          {fps}<span class="ml-1 text-[10px] text-muted-foreground sm:text-xs">FPS</span>
+          {rafRate}<span class="ml-1 text-[10px] text-muted-foreground sm:text-xs">rAF/s</span>
         </p>
       </div>
       <div class="min-w-0">

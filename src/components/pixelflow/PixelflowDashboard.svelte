@@ -29,7 +29,7 @@
   let renderMs = $state(0);
   let workerMs = $state(0);
   let loadedImages = $state(0);
-  let fps = $state(0);
+  let rafRate = $state(0);
   let frameSamples = $state<number[]>([]);
   let renderer: CanvasImageRenderer | null = null;
   let initialized = false;
@@ -107,7 +107,7 @@
 
   function scheduleAccessibleRecords(): void {
     if (accessibilityTimer) {
-      clearTimeout(accessibilityTimer);
+      return;
     }
 
     accessibilityTimer = setTimeout(updateAccessibleRecords, 120);
@@ -120,8 +120,9 @@
     renderer?.schedule();
   }
   function handleThemeChange(): void {
-    draw();
+    renderer?.invalidateTheme();
   }
+
   function handleScroll(): void {
     void requestWindow();
     draw();
@@ -154,9 +155,10 @@
       onMetrics: (metrics) => {
         const now = performance.now();
 
+        loadedImages = metrics.loadedImages;
+
         if (now - lastMetrics >= 250) {
           renderMs = metrics.renderMs;
-          loadedImages = metrics.loadedImages;
           lastMetrics = now;
         }
 
@@ -193,25 +195,57 @@
     });
 
     let frameCount = 0;
-    let lastFpsSample = performance.now();
-    let fpsFrame = 0;
-    const sampleFps = (now: number) => {
-      if (disposed) {
+    let lastRafSample = 0;
+    let rafFrame = 0;
+
+    const stopRafSampling = () => {
+      if (rafFrame) {
+        cancelAnimationFrame(rafFrame);
+
+        rafFrame = 0;
+      }
+
+      frameCount = 0;
+      lastRafSample = 0;
+    };
+
+    const sampleRafRate = (now: number) => {
+      if (disposed || document.visibilityState !== 'visible') {
+        rafFrame = 0;
+
         return;
       }
 
       frameCount += 1;
 
-      if (now - lastFpsSample >= 1_000) {
-        fps = Math.round((frameCount * 1_000) / (now - lastFpsSample));
+      const elapsed = now - lastRafSample;
+
+      if (elapsed >= 500) {
+        rafRate = Math.round((frameCount * 1_000) / elapsed);
         frameCount = 0;
-        lastFpsSample = now;
+        lastRafSample = now;
       }
 
-      fpsFrame = requestAnimationFrame(sampleFps);
+      rafFrame = requestAnimationFrame(sampleRafRate);
     };
 
-    fpsFrame = requestAnimationFrame(sampleFps);
+    const startRafSampling = () => {
+      if (disposed || document.visibilityState !== 'visible' || rafFrame) {
+        return;
+      }
+
+      frameCount = 0;
+      lastRafSample = performance.now();
+      rafFrame = requestAnimationFrame(sampleRafRate);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        startRafSampling();
+      } else {
+        stopRafSampling();
+      }
+    };
 
     const resizeObserver = new ResizeObserver(() => {
       viewportHeight = Math.max(1, scrollElement?.clientHeight ?? 1);
@@ -248,6 +282,8 @@
 
     window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('pixelflow:themechange', handleThemeChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    startRafSampling();
 
     void worker.ready
       .then(async (summary) => {
@@ -275,6 +311,8 @@
     return () => {
       disposed = true;
 
+      stopRafSampling();
+
       if (imageFailureTimer) {
         clearTimeout(imageFailureTimer);
       }
@@ -286,12 +324,12 @@
       imageFailureTimer = undefined;
       accessibilityTimer = undefined;
 
-      cancelAnimationFrame(fpsFrame);
       resizeObserver.disconnect();
       scrollElement?.removeEventListener('scroll', handleScroll);
       scrollElement?.classList.remove('pixelflow-scroll-viewport');
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('pixelflow:themechange', handleThemeChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       renderer?.destroy();
       controller?.close();
       worker.close();
@@ -348,6 +386,6 @@
       </li>
     {/each}
   </ul>
-  <LivePerformanceDock {fps} {renderMs} {workerMs} {loadedImages} {frameSamples} />
+  <LivePerformanceDock {rafRate} {renderMs} {workerMs} {loadedImages} {frameSamples} />
   <Toaster position="top-center" richColors />
 </section>

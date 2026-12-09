@@ -25,11 +25,13 @@ The semantic layer exposes each photograph’s position in the collection and ph
 
 ## Live measurements
 
-PixelFlow achieves 120 FPS on Mac, 90 FPS on Motorola, and 60 FPS on iPhone, matching the maximum refresh rate of each tested device.
+In recorded runs, the browser delivered approximately 120 requestAnimationFrame callbacks per second on Mac, 90 on Motorola, and 60 on iPhone. These values are reported as **rAF/s**: callback delivery rate, not frames actually presented by the display.
+
+The rAF/s counter measures how many `requestAnimationFrame` callbacks the browser delivers per second while the canvas is active. It is useful for observing the browser scheduling cadence during scrolling, but it is **not FPS**: it does not measure how many frames the compositor successfully presented or guarantee that every callback produced a visible frame. Sampling pauses while idle and retains the last measured value.
 
 The performance dock reports:
 
-- Frame rate
+- requestAnimationFrame callback rate (rAF/s) while the canvas is active
 - Canvas render duration
 - Worker query duration
 - Number of decoded images currently retained
