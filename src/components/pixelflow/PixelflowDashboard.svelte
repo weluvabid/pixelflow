@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import * as ScrollArea from '@weluvabid/iris/components/ui/scroll-area';
   import { Toaster, toast } from '@weluvabid/iris/components/ui/sonner';
-  import LivePerformanceDock from './LivePerformanceDock.svelte';
+  import LivePerformanceHud from './LivePerformanceHud.svelte';
   import { ImageWorkerClient } from '@lib/pixelflow/worker/client.ts';
   import { CanvasImageRenderer } from '@lib/pixelflow/dashboard/canvas-image-renderer.ts';
   import { VisibleWindowController } from '@lib/pixelflow/dashboard/visible-window.ts';
@@ -386,6 +386,6 @@
       </li>
     {/each}
   </ul>
-  <LivePerformanceDock {rafRate} {renderMs} {workerMs} {loadedImages} {frameSamples} />
+  <LivePerformanceHud {rafRate} {renderMs} {workerMs} {loadedImages} {frameSamples} />
   <Toaster position="top-center" richColors />
 </section>
